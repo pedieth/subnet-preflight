@@ -10,6 +10,7 @@
 
 
 Testing and monitoring for Bittensor subnet developers, built for the 2026 Bittensor Global Hackathon, Developer Tools and Infrastructure track.
+
 Most subnet tooling shows you what already happened on chain. Preflight answers the earlier question: will this validator and miner setup behave before you spend registration cost and an epoch finding out. It simulates incentive outcomes from a scenario file, probes the public Subtensor endpoints your code depends on, fingerprints subnet state so changes between epochs are visible, and folds all of it into one CI gate with exit codes.
 
 Read only by design. No wallet, no keys, no transactions, no API key, no third party service. Python 3.10 or newer and the standard library are the whole dependency list.
@@ -80,8 +81,8 @@ Listed on the [GitHub Marketplace](https://github.com/marketplace/actions/subnet
 
 ## Why this gap
 
-Dashboards for subnet health already exist, including several entries in this hackathon. What a subnet developer cannot get from a dashboard is a pre-launch test: given these validators and these weights, ho earns what, who is copying whom, and does the setup survive a whale or a dead miner. That is the testing framework slot in the track description, and it is where Preflight sits. The probe and snapshot 
-commands cover the monitoring side with the same exit code contract, so one tool runs in CI before deploy and on a schedule after it.
+Dashboards for subnet health already exist, including several entries in this hackathon. What a subnet developer cannot get from a dashboard is a pre-launch test: given these validators and these weights, who earns what, who is copying whom, and does the setup survive a whale or a dead miner. That is the testing framework slot in the track description, and it is where Preflight sits. The probe and snapshot commands cover the monitoring side with the same exit code contract, so one tool runs in CI before deploy and on a schedule after it.
+
 ## Honest limits
 
 - The simulator models consensus, clipping, and normalization. It is a test harness for developer decisions, not a byte for byte replica of the chain runtime, and it says so in its own module docs.
