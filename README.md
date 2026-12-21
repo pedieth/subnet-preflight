@@ -95,7 +95,7 @@ Dashboards for subnet health already exist, including several entries in this ha
 
 ## Tests
 
-161 tests, standard library only, including seeded invariant fuzzing over 300 random weight matrices, 200 kappa sweeps, and 120 bond scenarios: incentives stay non-negative and sum to one or zero, clipped weights never exceed consensus, consensus never rises as kappa rises, bond columns never exceed one, and dividend shares stay within one per epoch. Malformed chain payloads, scenarios, and configs fail with named errors, never tracebacks.
+166 tests, standard library only, including seeded invariant fuzzing over 300 random weight matrices, 200 kappa sweeps, and 120 bond scenarios: incentives stay non-negative and sum to one or zero, clipped weights never exceed consensus, consensus never rises as kappa rises, bond columns never exceed one, and dividend shares stay within one per epoch. Malformed chain payloads, scenarios, and configs fail with named errors, never tracebacks.
 
 ```bash
 python3 -m unittest discover -s tests
