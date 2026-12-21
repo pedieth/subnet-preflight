@@ -105,13 +105,15 @@ def _validate(scenario):
         )
     if all(chain_flags):
         chain_total = sum(float(miner["chain_incentive"]) for miner in miners)
-        # Chain incentive is a normalized share: it sums to one, or to
-        # zero when nobody earned. Anything else is mis-scaled input
-        # and would make the comparison confident nonsense. Tolerance
-        # covers u16 quantization across a full subnet.
-        if chain_total != 0.0 and not 0.99 <= chain_total <= 1.01:
+        # Chain incentive normally sums to one, or to zero when nobody
+        # earned. A live subnet can also record a partial distribution
+        # below one; that is real chain state, not malformed input, so
+        # the comparison normalizes it and records the raw total. A
+        # total above one is still mis-scaled input. Tolerance covers
+        # u16 quantization across a full subnet.
+        if chain_total > 1.01:
             raise ScenarioError(
-                "chain_incentive values must sum to one, or to zero"
+                "chain_incentive values must not sum above one"
             )
     if len({m["uid"] for m in miners}) != len(miners):
         raise ScenarioError("miner uids must be unique")
@@ -382,7 +384,16 @@ def run_scenario(scenario, _bonds_state=None):
         # simulator: shares can differ a little because chain incentive
         # comes from the last epoch run while weights are current, but
         # who earns zero at all should agree.
-        chain = [float(miner["chain_incentive"]) for miner in miners]
+        raw_chain = [float(miner["chain_incentive"]) for miner in miners]
+        raw_chain_total = sum(raw_chain)
+        normalized = raw_chain_total > 0 and abs(raw_chain_total - 1.0) > 1e-12
+        # Always compare distributions on the same scale, and say so
+        # whenever the recorded total was not already one.
+        chain = (
+            [value / raw_chain_total for value in raw_chain]
+            if raw_chain_total > 0
+            else raw_chain
+        )
         mismatches = [
             miner["uid"]
             for miner, simulated, recorded in zip(miners, incentives, chain)
@@ -398,6 +409,8 @@ def run_scenario(scenario, _bonds_state=None):
                 abs(simulated - recorded)
                 for simulated, recorded in zip(incentives, chain)
             ),
+            "raw_chain_incentive_total": raw_chain_total,
+            "chain_incentive_normalized": normalized,
         }
     return result
 

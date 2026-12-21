@@ -531,10 +531,14 @@ def _render_ranking_html(scenarios, skipped):
         f"<div class='tile'><span class='tile-num'>{copy}</span><span class='tile-label'>with near-identical validators</span></div>"
         "</div>"
     )
+    normalized_rows = [
+        row for row in rows if row.get("chain_incentive_normalized")
+    ]
     if total:
         headline = (
-            f"<p class='headline'>The simulator matched on-chain incentive on "
-            f"{full} of {len(matched)} subnets exactly, {agree:,} of {total:,} miners overall.</p>"
+            f"<p class='headline'>The simulator matched the on-chain "
+            f"zero-incentive set on {full} of {len(matched)} subnets exactly, "
+            f"{agree:,} of {total:,} miners overall.</p>"
         )
     else:
         headline = ""
@@ -543,6 +547,8 @@ def _render_ranking_html(scenarios, skipped):
         netuid = row["netuid"]
         match = (f"{row['chain_match']}/{row['chain_miners']}"
                  if isinstance(row["chain_match"], int) and row["chain_miners"] else "-")
+        if row.get("chain_incentive_normalized"):
+            match += " *"
         body_rows.append(
             "<tr>"
             f"<td class='num'>{position}</td>"
@@ -578,6 +584,13 @@ def _render_ranking_html(scenarios, skipped):
         f"<p class='sub'>Daily scan of all live Bittensor subnets{_esc(block_note)}, "
         "riskiest first: verdict, then stake concentration, then incentive concentration. "
         "Pick a subnet for copy clusters, stress tests and dividends.</p>"
-        + headline + tiles + "<h2>Ranking</h2>" + table + skipped_html
+        + headline + tiles + "<h2>Ranking</h2>" + table
+        + (
+            "<p class='sub'>* Chain incentive did not total 100% on "
+            f"{len(normalized_rows)} subnet(s), so it was normalized "
+            "before comparison. Each subnet page records its raw total.</p>"
+            if normalized_rows else ""
+        )
+        + skipped_html
     )
     return _index_page(body)

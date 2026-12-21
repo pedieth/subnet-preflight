@@ -232,6 +232,27 @@ def _chain_agreement_check(comparison):
         or len(mismatches) != miners - agreement
     ):
         raise ConfigError("chain_comparison fields are inconsistent")
+    raw_total = comparison.get("raw_chain_incentive_total")
+    normalized = comparison.get("chain_incentive_normalized", False)
+    if raw_total is not None and (
+        not _is_number(raw_total) or not 0 <= raw_total <= 1.01
+    ):
+        raise ConfigError("chain_comparison raw total is inconsistent")
+    if not isinstance(normalized, bool) or (
+        raw_total is not None
+        and normalized != (raw_total > 0 and abs(raw_total - 1.0) > 1e-12)
+    ) or (normalized and raw_total is None):
+        raise ConfigError("chain_comparison normalization is inconsistent")
+    raw_pct = (
+        "<0.01%" if normalized and raw_total * 100 < 0.01
+        else f"{raw_total * 100:.2f}%" if normalized else ""
+    )
+    note = (
+        f"; chain incentive recorded {raw_pct} in total "
+        "and was normalized for comparison"
+        if normalized
+        else ""
+    )
     if mismatches:
         shown = ", ".join(str(uid) for uid in mismatches[:10])
         return {
@@ -239,13 +260,16 @@ def _chain_agreement_check(comparison):
             "status": "warn",
             "detail": (
                 f"simulated zero set disagrees with chain on "
-                f"{len(mismatches)} of {miners} miners (uids {shown})"
+                f"{len(mismatches)} of {miners} miners (uids {shown}){note}"
             ),
         }
     return {
         "code": "chain_agreement",
         "status": "pass",
-        "detail": f"simulated zero set matches chain incentive on all {miners} miners",
+        "detail": (
+            f"simulated zero set matches chain incentive on all "
+            f"{miners} miners{note}"
+        ),
     }
 
 

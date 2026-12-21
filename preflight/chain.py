@@ -338,6 +338,9 @@ def scenario_from_neurons(neurons, netuid, block, endpoint, captured_at, kappa=0
             "neurons": len(ordered),
             "validators": len(validators),
             "silent_validators": silent,
+            "chain_incentive_total": sum(
+                neuron["incentive"] / U16_MAX for neuron in ordered
+            ),
         },
         "miners": [
             {

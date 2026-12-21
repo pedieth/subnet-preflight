@@ -134,6 +134,12 @@ def summarize(scenario):
         "zero_share": zero / len(miners) if miners else 0.0,
         "chain_match": comparison.get("dead_agreement"),
         "chain_miners": comparison.get("miners"),
+        "raw_chain_incentive_total": comparison.get(
+            "raw_chain_incentive_total"
+        ),
+        "chain_incentive_normalized": comparison.get(
+            "chain_incentive_normalized", False
+        ),
     }
 
 

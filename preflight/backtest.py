@@ -80,7 +80,8 @@ def _pct(value):
 def _agreement(row):
     match, total = row.get("chain_match"), row.get("chain_miners")
     if isinstance(match, int) and isinstance(total, int) and total > 0:
-        return _pct(match / total)
+        marker = " *" if row.get("chain_incentive_normalized") else ""
+        return _pct(match / total) + marker
     return "n/a"
 
 
@@ -110,6 +111,20 @@ def render_backtest_markdown(netuid, rows, skipped):
                 f"{_pct(row['whale_share'])} | {_pct(row['top_miner_share'])} | "
                 f"{row['copy_pairs']} | {_agreement(row)} |"
             )
+        normalized = [
+            row for row in rows if row.get("chain_incentive_normalized")
+        ]
+        if normalized:
+            details = "; ".join(
+                f"block {row['block']} recorded "
+                f"{row['raw_chain_incentive_total'] * 100:.2f}%"
+                for row in normalized
+            )
+            lines += [
+                "",
+                "* Chain incentive did not total 100% and was normalized "
+                f"before comparison: {details}.",
+            ]
     if skipped:
         lines += ["", "Not scored:"]
         for item in skipped:
