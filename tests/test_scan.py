@@ -142,11 +142,19 @@ class Ranking(unittest.TestCase):
         self.assertEqual(page.count("class='summary'"), 1)
         self.assertNotIn("class='tile'", page)
         self.assertIn("subnets scored", page)
-        self.assertIn("fail", page)
-        self.assertIn("warn", page)
-        self.assertIn("pass", page)
-        self.assertIn("One validator over 50% stake", page)
-        self.assertIn("Near-identical validators", page)
+        self.assertIn("<span class='fail'>0 fail</span>", page)
+        self.assertIn("<span class='warn'>8 warn</span>", page)
+        self.assertIn("<span class='pass'>0 pass</span>", page)
+        self.assertIn(
+            "<dt>Subnets with one validator over 50% stake</dt><dd>8</dd>",
+            page,
+        )
+        self.assertIn(
+            "<dt>Subnets with near-identical validators</dt><dd>0</dd>",
+            page,
+        )
+        self.assertIn("Daily scan at block 108, riskiest first.", page)
+        self.assertNotIn("stake concentration, then incentive concentration", page)
         self.assertIn(".summary{display:grid", page)
         self.assertIn("@media (max-width:600px){.summary{grid-template-columns:1fr}", page)
 
