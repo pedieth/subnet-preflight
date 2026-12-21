@@ -491,10 +491,22 @@ def _index_page(body):
 
 
 _RANK_CSS = """
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.rank td a{color:var(--ink);font-weight:600}
-.rank th.num,.rank td.num{text-align:right;white-space:nowrap}
-@media (max-width:600px){.rank .opt{display:none}}
+.table-wrap{overflow-x:hidden}
+.rank{table-layout:fixed;width:100%}
+.rank th:nth-child(1){width:7%}.rank th:nth-child(2){width:17%}
+.rank th:nth-child(3){width:14%}.rank th:nth-child(4){width:18%}
+.rank th:nth-child(5){width:14%}.rank th:nth-child(6){width:9%}
+.rank th:nth-child(7){width:10%}.rank th:nth-child(8){width:11%}
+.rank td a{color:var(--ink);font-weight:600;white-space:nowrap;overflow-wrap:normal}
+.rank th,.rank td{overflow-wrap:normal}
+.rank th.num,.rank td.num{text-align:right}.rank td.num{white-space:nowrap}
+.rank .short{display:none}
+@media (max-width:600px){.rank{font-size:12.5px}.rank .opt{display:none}
+.rank th:nth-child(1){width:10%}.rank th:nth-child(2){width:27%}
+.rank th:nth-child(3){width:21%}.rank th:nth-child(4){width:21%}
+.rank th:nth-child(5){width:21%}
+.rank th,.rank td{padding:8px 3px}.pill{padding:1px 6px;font-size:11px}
+.rank .full{display:none}.rank .short{display:inline}}
 """
 
 
@@ -564,7 +576,10 @@ def _render_ranking_html(scenarios, skipped):
     table = (
         "<div class='table-wrap'><table class='rank'><thead><tr>"
         "<th class='num'>#</th><th>Subnet</th><th>Verdict</th>"
-        "<th class='num'>Top validator stake</th><th class='num'>Top miner</th>"
+        "<th class='num'><span class='full'>Top validator stake</span>"
+        "<span class='short'>Validator</span></th>"
+        "<th class='num'><span class='full'>Top miner</span>"
+        "<span class='short'>Miner</span></th>"
         "<th class='num opt'>HHI</th><th class='num opt'>Copy pairs</th>"
         "<th class='num opt'>Chain match</th>"
         f"</tr></thead><tbody>{''.join(body_rows)}</tbody></table></div>"
