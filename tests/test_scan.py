@@ -86,6 +86,24 @@ class Scan(unittest.TestCase):
         self.assertEqual([s["netuid"] for s in skipped], [5, 6])
         self.assertIn(0.1, sleeps)
 
+    def test_partial_chain_incentive_subnet_is_scored_not_skipped(self):
+        def fetch(url, netuid):
+            return [
+                neuron(0, netuid, permit=True, stake=10**12,
+                       weights=[(1, 65535)], incentive=16384),
+                neuron(1, netuid, incentive=16384),
+                neuron(2, netuid),
+            ]
+        (scenarios, skipped), _ = self.run_scan(fetch, [101])
+        self.assertEqual(skipped, [])
+        self.assertEqual([s["source"]["netuid"] for s in scenarios], [101])
+        self.assertAlmostEqual(
+            scenarios[0]["source"]["chain_incentive_total"], 0.5, places=3
+        )
+        row = rank(scenarios)[0]
+        self.assertTrue(row["chain_incentive_normalized"])
+        self.assertAlmostEqual(row["raw_chain_incentive_total"], 0.5, places=3)
+
     def test_other_rpc_error_is_recorded_not_retried(self):
         calls = {"n": 0}
 
@@ -122,6 +140,16 @@ class Ranking(unittest.TestCase):
     def test_index_keeps_cards_for_few_subnets(self):
         page = render_index_html(many(2))
         self.assertIn("class='card'", page)
+
+    def test_index_discloses_normalized_chain_incentive(self):
+        scenarios = many(8)
+        for scenario in scenarios:
+            for miner in scenario["miners"]:
+                miner["chain_incentive"] = 0.5 / len(scenario["miners"])
+        page = render_index_html(scenarios)
+        self.assertIn("zero-incentive set", page)
+        self.assertIn("did not total 100%", page)
+        self.assertIn("normalized before comparison", page)
 
     def test_skipped_listed_and_escaped(self):
         page = render_index_html(many(2), [{"netuid": 0, "reason": "<b>no weights</b>"}])

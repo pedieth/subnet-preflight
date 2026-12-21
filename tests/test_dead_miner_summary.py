@@ -138,6 +138,35 @@ class TestChainComparison(unittest.TestCase):
     def test_no_chain_incentive_no_comparison(self):
         self.assertNotIn("chain_comparison", run_scenario(many_dead(3)))
 
+    def test_partial_chain_incentive_is_normalized_and_raw_total_recorded(self):
+        # Live subnet 101 records only part of its incentive share. The
+        # comparison must normalize that partial distribution instead of
+        # dropping the whole subnet, while keeping the raw total visible.
+        scenario = many_dead(4)
+        scenario["validators"][0]["weights"] = [0.6, 0.4, 0.0, 0.0]
+        for miner, chain in zip(scenario["miners"], [0.30, 0.20, 0.0, 0.0]):
+            miner["chain_incentive"] = chain
+        comparison = run_scenario(scenario)["chain_comparison"]
+        self.assertAlmostEqual(comparison["raw_chain_incentive_total"], 0.5)
+        self.assertTrue(comparison["chain_incentive_normalized"])
+        self.assertEqual(comparison["dead_agreement"], 4)
+        self.assertAlmostEqual(comparison["max_incentive_delta"], 0.0)
+
+    def test_chain_comparison_is_scale_invariant_below_one(self):
+        for scale in (0.01, 0.25, 0.5, 0.99, 1.0):
+            scenario = many_dead(3)
+            scenario["validators"][0]["weights"] = [0.75, 0.25, 0.0]
+            for miner, chain in zip(
+                scenario["miners"], [0.75 * scale, 0.25 * scale, 0.0]
+            ):
+                miner["chain_incentive"] = chain
+            comparison = run_scenario(scenario)["chain_comparison"]
+            self.assertAlmostEqual(comparison["raw_chain_incentive_total"], scale)
+            self.assertAlmostEqual(comparison["max_incentive_delta"], 0.0)
+            self.assertEqual(
+                comparison["chain_incentive_normalized"], scale != 1.0
+            )
+
     def test_malformed_chain_incentive_is_named_error(self):
         for bad in ("0.5", -0.1, 1.5, float("nan"), True):
             scenario = many_dead(3)
@@ -201,5 +230,24 @@ class TestColdReaderFixes(unittest.TestCase):
         scenario = many_dead(3)
         for miner in scenario["miners"]:
             miner["chain_incentive"] = 1.0
-        with self.assertRaises(ScenarioError):
+        with self.assertRaisesRegex(ScenarioError, "must not sum above one"):
             run_scenario(scenario)
+
+    def test_malformed_normalization_metadata_is_rejected(self):
+        base = {"warnings": [], "copy_flags": [], "hhi": 0.3}
+        for comparison in (
+            {"miners": 3, "dead_agreement": 3, "dead_mismatch_uids": [],
+             "raw_chain_incentive_total": "half",
+             "chain_incentive_normalized": True},
+            {"miners": 3, "dead_agreement": 3, "dead_mismatch_uids": [],
+             "raw_chain_incentive_total": 1.0,
+             "chain_incentive_normalized": True},
+            {"miners": 3, "dead_agreement": 3, "dead_mismatch_uids": [],
+             "raw_chain_incentive_total": 0.5,
+             "chain_incentive_normalized": "yes"},
+            {"miners": 3, "dead_agreement": 3, "dead_mismatch_uids": [],
+             "raw_chain_incentive_total": 0.5,
+             "chain_incentive_normalized": False},
+        ):
+            with self.assertRaises(ValueError):
+                evaluate(simulation={**base, "chain_comparison": comparison})
