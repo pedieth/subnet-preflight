@@ -137,6 +137,29 @@ class Ranking(unittest.TestCase):
         self.assertIn("theme-toggle", page)
         self.assertNotIn("class='card'", page)
 
+    def test_ranking_summary_merges_duplicate_looking_stat_cards(self):
+        page = render_index_html(many(8))
+        self.assertEqual(page.count("class='summary'"), 1)
+        self.assertNotIn("class='tile'", page)
+        self.assertIn("subnets scored", page)
+        self.assertIn("fail", page)
+        self.assertIn("warn", page)
+        self.assertIn("pass", page)
+        self.assertIn("One validator over 50% stake", page)
+        self.assertIn("Near-identical validators", page)
+        self.assertIn(".summary{display:grid", page)
+        self.assertIn("@media (max-width:600px){.summary{grid-template-columns:1fr}", page)
+
+    def test_ranking_table_fits_phone_without_vertical_subnet_label(self):
+        page = render_index_html(many(8))
+        self.assertIn(".rank{table-layout:fixed;width:100%}", page)
+        self.assertIn("white-space:nowrap;overflow-wrap:normal}", page)
+        self.assertIn("<span class='short'>Validator</span>", page)
+        self.assertIn("<span class='short'>Miner</span>", page)
+        self.assertIn(".table-wrap{overflow-x:hidden}", page)
+        self.assertIn("@media (max-width:600px){.rank{font-size:12.5px}", page)
+        self.assertIn(".rank th:nth-child(2){width:27%}", page)
+
     def test_index_keeps_cards_for_few_subnets(self):
         page = render_index_html(many(2))
         self.assertIn("class='card'", page)
