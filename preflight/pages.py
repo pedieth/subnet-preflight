@@ -522,6 +522,10 @@ _RANK_CSS = """
 """
 
 
+_RISK_PILL = {"high": "fail", "medium": "warn", "low": "pass"}
+_RISK_LABEL = {"high": "HIGH", "medium": "MED", "low": "LOW"}
+
+
 def _render_ranking_html(scenarios, skipped):
     from .scan import rank
     netuids = []
@@ -534,9 +538,9 @@ def _render_ranking_html(scenarios, skipped):
             raise ScenarioError("multi-subnet pages need an integer source.netuid per scenario")
         netuids.append(netuid)
     rows = rank(scenarios)
-    counts = {"fail": 0, "warn": 0, "pass": 0}
+    counts = {"high": 0, "medium": 0, "low": 0}
     for row in rows:
-        counts[row["verdict"]] = counts.get(row["verdict"], 0) + 1
+        counts[row["risk"]] = counts.get(row["risk"], 0) + 1
     matched = [r for r in rows if isinstance(r["chain_match"], int) and r["chain_miners"]]
     full = sum(1 for r in matched if r["chain_match"] == r["chain_miners"])
     agree = sum(r["chain_match"] for r in matched)
@@ -553,9 +557,9 @@ def _render_ranking_html(scenarios, skipped):
         f"<span class='summary-num'>{len(rows)}</span>"
         "<span class='summary-label'>subnets scored</span>"
         "<p class='summary-verdicts'>"
-        f"<span class='fail'>{counts['fail']} fail</span> · "
-        f"<span class='warn'>{counts['warn']} warn</span> · "
-        f"<span class='pass'>{counts['pass']} pass</span></p></div>"
+        f"<span class='fail'>{counts['high']} high</span> · "
+        f"<span class='warn'>{counts['medium']} medium</span> · "
+        f"<span class='pass'>{counts['low']} low risk</span></p></div>"
         "<dl class='summary-signals'>"
         f"<div><dt>Subnets with one validator over 50% stake</dt><dd>{whales}</dd></div>"
         f"<div><dt>Subnets with near-identical validators</dt><dd>{copy}</dd></div>"
@@ -583,7 +587,7 @@ def _render_ranking_html(scenarios, skipped):
             "<tr>"
             f"<td class='num'>{position}</td>"
             f"<td><a href='netuid-{_esc(netuid)}.html'>Subnet {_esc(netuid)}</a></td>"
-            f"<td><span class='pill {_esc(row['verdict'])}'>{_esc(row['verdict'].upper())}</span></td>"
+            f"<td><span class='pill {_RISK_PILL[row['risk']]}' title='risk score {row['risk_score']:.2f}'>{_esc(_RISK_LABEL[row['risk']])}</span></td>"
             f"<td class='num'>{_pct(row['whale_share'])}</td>"
             f"<td class='num'>{_pct(row['top_miner_share'])}</td>"
             f"<td class='num opt'>{row['hhi']:.3f}</td>"
@@ -593,7 +597,7 @@ def _render_ranking_html(scenarios, skipped):
         )
     table = (
         "<div class='table-wrap'><table class='rank'><thead><tr>"
-        "<th class='num'>#</th><th>Subnet</th><th>Verdict</th>"
+        "<th class='num'>#</th><th>Subnet</th><th>Risk</th>"
         "<th class='num'><span class='full'>Top validator stake</span>"
         "<span class='short'>Validator</span></th>"
         "<th class='num'><span class='full'>Top miner</span>"
@@ -614,7 +618,7 @@ def _render_ranking_html(scenarios, skipped):
         )
     body = (
         "<h1>Every live subnet, ranked by risk</h1>"
-        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. Risk combines top validator stake, incentive concentration and copied validator pairs. "
+        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. Risk is the average of top validator stake, incentive concentration (HHI) and the share of validator pairs that look copied: high from 0.75, medium from 0.45. Each subnet page also shows its pre-launch gate checks. "
         "Pick a subnet for details.</p>"
         + headline + summary + "<h2>Ranking</h2>" + table
         + (
