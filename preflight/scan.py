@@ -143,10 +143,21 @@ def summarize(scenario):
     }
 
 
+def risk_score(row):
+    """0 to 1, higher is riskier: mean of validator stake share, incentive
+    concentration (HHI) and the share of validator pairs that look copied."""
+    n = row.get("validators") or 0
+    pairs = n * (n - 1) / 2
+    copy_frac = min(1.0, row["copy_pairs"] / pairs) if pairs else 0.0
+    return (row["whale_share"] + row["hhi"] + copy_frac) / 3
+
+
 def risk_key(row):
-    """Sort key, riskiest first: verdict, then whale, then concentration."""
+    """Sort key, riskiest first: verdict, then the combined risk score,
+    then whale share and concentration as tie breaks."""
     return (
         -_VERDICT_RANK.get(row["verdict"], 0),
+        -round(risk_score(row), 6),
         -row["whale_share"],
         -row["hhi"],
         -row["copy_pairs"],

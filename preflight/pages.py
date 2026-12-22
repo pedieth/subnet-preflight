@@ -500,8 +500,8 @@ _RANK_CSS = """
 .summary-signals{margin:0;padding:8px 18px;display:grid;align-content:center}
 .summary-signals div{display:flex;justify-content:space-between;gap:16px;align-items:baseline;padding:8px 0}
 .summary-signals div+div{border-top:1px solid var(--line)}
-.summary-signals dt{color:var(--muted);font-size:14px}
-.summary-signals dd{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.summary-signals dt{color:var(--muted);font-size:14px;min-width:0}
+.summary-signals dd{margin:0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;flex:none;white-space:nowrap;text-align:right;min-width:3ch}
 @media (max-width:600px){.summary{grid-template-columns:1fr}.summary-main{padding:14px 16px;border-right:0;border-bottom:1px solid var(--line)}.summary-signals{padding:4px 16px}}
 .table-wrap{overflow-x:hidden}
 .rank{table-layout:fixed;width:100%}
@@ -614,7 +614,7 @@ def _render_ranking_html(scenarios, skipped):
         )
     body = (
         "<h1>Every live subnet, ranked by risk</h1>"
-        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. "
+        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. Risk combines top validator stake, incentive concentration and copied validator pairs. "
         "Pick a subnet for details.</p>"
         + headline + summary + "<h2>Ranking</h2>" + table
         + (
