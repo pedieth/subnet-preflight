@@ -186,10 +186,21 @@ def cmd_pages(args):
             if not isinstance(skipped, list):
                 raise ScenarioError("skipped report must hold a skipped list")
         pages = [(args.html, render_index_html(scenarios, skipped))]
+        ranked = skipped is not None or len(scenarios) > 6
+        rows = {}
+        if ranked:
+            from .scan import rank
+            rows = {row["netuid"]: row for row in rank(scenarios)}
         for scenario in scenarios:
             netuid = (scenario.get("source") or {}).get("netuid", "x")
+            row = rows.get(netuid)
             pages.append((os.path.join(base, f"netuid-{netuid}.html"),
-                          render_pages_html(scenario, run_stress(scenario))))
+                          render_pages_html(scenario, run_stress(scenario), row)))
+            if row:
+                from .explain import badge_endpoint, badge_svg
+                stem = os.path.join(base, "badge", f"netuid-{netuid}")
+                pages.append((stem + ".svg", badge_svg(row)))
+                pages.append((stem + ".json", json.dumps(badge_endpoint(row))))
     for path, page in pages:
         if path:
             import os

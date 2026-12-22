@@ -85,6 +85,15 @@ font-size:14px;padding:6px 0;border-bottom:1px solid var(--line)}
 .bar i{display:block;height:8px;border-radius:4px}
 .bar .base{background:#8a8a8a}
 .stress-nums{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.risk-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 16px 12px;margin:20px 0}
+.risk-card h2{margin-top:16px}
+.factor{padding:10px 0;border-top:1px solid var(--line)}
+.factor p{margin:6px 0 0;font-size:14px}.factor .fix{color:var(--muted)}
+.factor-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.factor-num{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.risk-card p .factor-num{margin-left:0}
+.bar i.risk-high{background:var(--fail)}.bar i.risk-medium{background:var(--warn)}.bar i.risk-low{background:var(--accent)}
+.snippet{white-space:pre-wrap;word-break:break-all;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;user-select:all}
 .delta{font-weight:700;font-variant-numeric:tabular-nums}
 .delta.pos{color:var(--accent)}.delta.neg{color:var(--fail)}.delta.flat{color:var(--muted)}
 :root[data-theme='light']{color-scheme:light}
@@ -277,7 +286,55 @@ def _stress_rows(baseline, variant):
     return "".join(rows)
 
 
-def render_pages_html(scenario, stress):
+def _risk_card(row):
+    """Read-only explain card for the dashboard risk score, plus badge."""
+    import re
+    from .explain import PAGES_URL, badge_markdown, explain, score_text
+
+    def code(text):
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", _esc(text))
+    info = explain(row)
+    band = row["risk"]
+    rows = []
+    for factor in info["factors"]:
+        main = factor["code"] == info["driver"]
+        tag = " <span class='pill warn'>Main driver</span>" if main else ""
+        rows.append(
+            f"<div class='factor{' main' if main else ''}'>"
+            f"<div class='factor-head'><strong>{_esc(factor['title'])}</strong>{tag}"
+            f"<span class='factor-num'>{factor['value']:.2f}</span></div>"
+            f"<span class='bar'><i class='risk-{_esc(band)}' style='width:{min(100.0, factor['value'] * 100):.1f}%'></i></span>"
+            f"<p>{_esc(factor['finding'])}</p>"
+            f"<p class='fix'><strong>Fix:</strong> {code(factor['fix'])}</p></div>"
+        )
+    netuid = row.get("netuid")
+    badge = f"{PAGES_URL}/badge/netuid-{netuid}.svg"
+    return (
+        "<section id='risk' class='risk-card'>"
+        "<h2>Why this risk score</h2>"
+        f"<p><span class='pill {_RISK_PILL[band]}'>{_esc(_RISK_LABEL[band])} RISK</span> "
+        f"<span class='factor-num'>{score_text(row['risk_score'])}</span> "
+        "<span class='sub'>average of the three factors below, each 0 to 1; "
+        "high from 0.75, medium from 0.45.</span></p>"
+        + "".join(rows)
+        + "<p class='sub'>Reproduce this subnet locally, then run the "
+        "commands above on the file:</p>"
+        f"<pre class='snippet'><code>{_esc(info['reproduce'])}</code></pre>"
+        + "<h2>Badge for your README</h2>"
+        "<p class='sub'>Updates with the daily scan and links back to this "
+        "section. A shields.io endpoint is at "
+        f"<code>badge/netuid-{_esc(netuid)}.json</code>.</p>"
+        f"<p><img src='badge/netuid-{_esc(netuid)}.svg' alt='Subnet {_esc(netuid)} risk badge' height='20'></p>"
+        f"<pre class='snippet'><code>{_esc(badge_markdown(netuid))}</code></pre>"
+        f"<p class='sub'>Permalink: <a href='{_esc(PAGES_URL)}/netuid-{_esc(netuid)}.html#risk'>"
+        f"netuid-{_esc(netuid)}.html#risk</a> · <a href='{_esc(badge)}'>SVG</a></p>"
+        "</section>"
+    )
+
+
+def render_pages_html(scenario, stress, row=None):
+    """One subnet page. With a ranking row (multi-subnet dashboard) it
+    also explains the risk score and offers a README badge."""
     result = run_scenario(scenario)
     source = scenario.get("source")
     if source is None:
@@ -313,7 +370,7 @@ def render_pages_html(scenario, stress):
     parts = [
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width,initial-scale=1'>",
-        "<title>Subnet Preflight dashboard</title>",
+        f"<title>{'Subnet ' + _esc(row['netuid']) + ' risk - ' if row else ''}Subnet Preflight dashboard</title>",
         "<meta name='description' content='Pre-launch testing for Bittensor subnets: live incentive simulation, copy clusters and stress tests.'>",
         "<meta property='og:title' content='Subnet Preflight'>",
         "<meta property='og:description' content='Pre-launch testing for Bittensor subnets.'>",
@@ -327,6 +384,7 @@ def render_pages_html(scenario, stress):
         f"<p><span class='verdict {_esc(verdict)}'>{_esc(verdict.upper())}</span></p>",
         headline,
         f"<div class='tiles'>{tiles}</div>",
+        _risk_card(row) if row else "",
         f"<p class='sub'>Gini {result['gini']:.3f} measures incentive inequality: "
         "0 means every miner earns the same, 1 means one miner earns everything. "
         "HHI measures concentration the same way for the top earners.</p>",
@@ -618,7 +676,7 @@ def _render_ranking_html(scenarios, skipped):
         )
     body = (
         "<h1>Every live subnet, ranked by risk</h1>"
-        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. Risk is the average of top validator stake, incentive concentration (HHI) and the share of validator pairs that look copied: high from 0.75, medium from 0.45. Each subnet page also shows its pre-launch gate checks. "
+        f"<p class='sub'>Daily scan{_esc(block_note)}, riskiest first. Risk is the average of top validator stake, incentive concentration (HHI) and the share of validator pairs that look copied: high from 0.75, medium from 0.45. Each subnet page explains which factor drives its score, what to fix, and offers a README badge. "
         "Pick a subnet for details.</p>"
         + headline + summary + "<h2>Ranking</h2>" + table
         + (

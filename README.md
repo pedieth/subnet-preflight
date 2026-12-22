@@ -56,6 +56,18 @@ The gate prints JSON and exits 0 for pass, 1 for warn, 2 for fail. Open `report.
 - `backtest` replays one subnet over past blocks from the archive endpoint, scoring each point with the same checks, and reports how the verdict, stake concentration, copy pairs, and chain agreement moved. Over the 7 days to block 9736250 subnet 1 stayed at warn, with the top validator holding 74 to 76 percent of stake and chain agreement at 99.2 to 100 percent.
 - `watch` polls an endpoint and flags a block height that stops advancing.
 
+## Risk explained, and a badge for your subnet
+
+Every subnet page on the live dashboard now has a "Why this risk score" card at `netuid-N.html#risk`. It splits the combined risk score into its three parts (top validator stake share, incentive HHI, share of validator pairs that look copied), marks the one that drives the score, and gives the subnet owner a concrete fix with the exact Preflight command to check it, starting from `python -m preflight scenario --from-chain --netuid N`.
+
+The daily scan also publishes a status badge per subnet. Paste this into your subnet README, with your netuid in place of 1:
+
+```markdown
+[![Subnet Preflight risk](https://pedieth.github.io/subnet-preflight/badge/netuid-1.svg)](https://pedieth.github.io/subnet-preflight/netuid-1.html#risk)
+```
+
+A shields.io endpoint is published beside it at `badge/netuid-N.json` for teams that want shields styling. The card and the badge only read the score; they do not change the ranking, the risk bands, or any gate check.
+
 ## Use the gate in your CI
 
 One step in any workflow. The markdown report lands in the Job Summary
