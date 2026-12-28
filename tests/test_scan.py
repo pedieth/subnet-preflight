@@ -9,6 +9,7 @@ from preflight.chain import ChainDecodeError
 from preflight.pages import render_index_html
 from preflight.rpc import RpcError
 from preflight.scan import ScanError, parse_netuids, rank, risk_key, scan
+from preflight.simulate import ScenarioError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -206,7 +207,7 @@ class Ranking(unittest.TestCase):
 
     def test_bad_netuid_rejected(self):
         bad = many(7) + [dict(load("examples/scenario-healthy.json"), source={"netuid": "x"})]
-        with self.assertRaises(Exception):
+        with self.assertRaises(ScenarioError):
             render_index_html(bad)
 
 
@@ -263,7 +264,7 @@ class ScanCli(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(tmp, "site", "netuid-2.html")))
 
     def test_cli_rejects_bad_range(self):
-        self.assertEqual(cli.main(["scan", "--netuids", "9-1", "--out-dir", "/tmp/x"]), 2)
+        self.assertEqual(cli.main(["scan", "--netuids", "9-1", "--out-dir", os.path.join(tempfile.gettempdir(), "x")]), 2)
 
 
 if __name__ == "__main__":

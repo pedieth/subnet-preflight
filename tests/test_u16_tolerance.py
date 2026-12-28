@@ -83,7 +83,7 @@ class BrokenPipeTest(unittest.TestCase):
         )
         out = subprocess.run(
             [sys.executable, "-c", script, ROOT],
-            capture_output=True, text=True, timeout=60,
+            capture_output=True, text=True, timeout=60, check=False,
         ).stdout
         self.assertNotIn("Traceback", out)
         self.assertNotIn("Exception ignored", out)

@@ -2,7 +2,7 @@ import copy
 import unittest
 
 from preflight.bonds import render_dividends_markdown, simulate_epochs
-from preflight.chain import ChainDecodeError, decode_neurons, encode_compact, scenario_from_neurons
+from preflight.chain import ChainDecodeError, decode_neurons, scenario_from_neurons
 from preflight.compare import compare_scenarios, render_compare_markdown
 from preflight.pages import render_pages_html
 from preflight.simulate import ScenarioError, run_scenario
