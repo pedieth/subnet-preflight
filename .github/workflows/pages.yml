@@ -19,20 +19,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Scan every live subnet and build the ranked dashboard
         run: |
           mkdir -p site
           python -m preflight scan --netuids 0-160 --out-dir "$RUNNER_TEMP/scan"
-          files=$(ls "$RUNNER_TEMP"/scan/scenario-*.json 2>/dev/null || true)
-          if [ -z "$files" ]; then echo "error: no subnet could be scored" >&2; exit 1; fi
+          shopt -s nullglob
+          files=("$RUNNER_TEMP"/scan/scenario-*.json)
+          if [ "${#files[@]}" -eq 0 ]; then echo "error: no subnet could be scored" >&2; exit 1; fi
           cp logo.png social-preview.png site/
           cp "$RUNNER_TEMP/scan/scan.json" site/scan.json
-          python -m preflight pages $files --html site/index.html --skipped "$RUNNER_TEMP/scan/scan.json"
-      - uses: actions/upload-pages-artifact@v3
+          python -m preflight pages "${files[@]}" --html site/index.html --skipped "$RUNNER_TEMP/scan/scan.json"
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
   deploy:
@@ -43,15 +44,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
   verify:
     # Smoke test what was just deployed: index, every link and asset,
     # badges, and scan freshness. A failure emails the repo owner.
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Check the live dashboard
