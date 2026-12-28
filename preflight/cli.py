@@ -18,6 +18,7 @@ Commands:
 import argparse
 import datetime
 import json
+import os
 import sys
 import time
 
@@ -448,7 +449,21 @@ def build_parser():
 def main(argv=None):
     args = build_parser().parse_args(argv)
     try:
-        return args.func(args)
+        code = args.func(args)
+        # Flush here so a closed pipe surfaces as BrokenPipeError below,
+        # not as a traceback during interpreter shutdown.
+        sys.stdout.flush()
+        return code
+    except BrokenPipeError:
+        # Output piped into a reader that closed early, such as head.
+        # Point stdout at devnull so interpreter shutdown does not print
+        # a second traceback, and keep the failing exit code.
+        try:
+            devnull = os.open(os.devnull, os.O_WRONLY)
+            os.dup2(devnull, sys.stdout.fileno())
+        except (OSError, ValueError):
+            pass
+        return 2
     except (
         RpcError,
         ChainDecodeError,

@@ -8,6 +8,8 @@ that silently checks nothing is worse than no preflight.
 import math
 import re
 
+from .simulate import chain_total_is_partial
+
 DEFAULTS = {
     "min_peers": 5,
     "max_latency_ms": 5000,
@@ -212,6 +214,17 @@ def _warning_checks(warnings, dead_status="warn"):
     return checks
 
 
+def _earners(comparison):
+    """Earning uid count for the u16 tolerance, bounded by the miner count."""
+    miners = comparison.get("miners")
+    earners = comparison.get("chain_earners", miners)
+    if not isinstance(earners, int) or isinstance(earners, bool) or earners < 0:
+        earners = miners if isinstance(miners, int) and not isinstance(miners, bool) else 0
+    if isinstance(miners, int) and not isinstance(miners, bool):
+        earners = min(earners, miners)
+    return earners
+
+
 def _chain_agreement_check(comparison):
     """Surface simulator versus chain zero-set agreement in the gate.
 
@@ -240,7 +253,7 @@ def _chain_agreement_check(comparison):
         raise ConfigError("chain_comparison raw total is inconsistent")
     if not isinstance(normalized, bool) or (
         raw_total is not None
-        and normalized != (raw_total > 0 and abs(raw_total - 1.0) > 1e-12)
+        and normalized != chain_total_is_partial(raw_total, _earners(comparison))
     ) or (normalized and raw_total is None):
         raise ConfigError("chain_comparison normalization is inconsistent")
     raw_pct = (

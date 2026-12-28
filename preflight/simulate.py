@@ -386,7 +386,9 @@ def run_scenario(scenario, _bonds_state=None):
         # who earns zero at all should agree.
         raw_chain = [float(miner["chain_incentive"]) for miner in miners]
         raw_chain_total = sum(raw_chain)
-        normalized = raw_chain_total > 0 and abs(raw_chain_total - 1.0) > 1e-12
+        normalized = chain_total_is_partial(
+            raw_chain_total, sum(1 for value in raw_chain if value > 0)
+        )
         # Always compare distributions on the same scale, and say so
         # whenever the recorded total was not already one.
         chain = (
@@ -413,6 +415,23 @@ def run_scenario(scenario, _bonds_state=None):
             "chain_incentive_normalized": normalized,
         }
     return result
+
+
+U16_MAX = 65535
+
+
+def chain_total_is_partial(total, earners):
+    """True when recorded chain incentive really falls short of one.
+
+    The chain stores each incentive as a u16 fraction of 65535, so a full
+    distribution can read a little under (or over) one: up to one u16
+    step per earning uid. Only a gap larger than that is a partial
+    distribution worth flagging; the values are rescaled either way.
+    """
+    if total <= 0:
+        return False
+    tolerance = max(int(earners), 0) / U16_MAX + 1e-12
+    return abs(total - 1.0) > tolerance
 
 
 def _kappa_consensus(values, stakes, kappa):
