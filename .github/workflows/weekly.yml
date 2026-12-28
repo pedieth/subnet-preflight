@@ -1,0 +1,66 @@
+name: weekly
+# Early warning for regressions that no pull request causes: a Subtensor
+# runtime upgrade changing the neuron layout (testnet gets it first), a
+# public endpoint going away, a new CVE, a broken install, or the live
+# dashboard going stale or growing dead links. GitHub emails the repo
+# owner when a scheduled run fails.
+on:
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.13"]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install from the public repository like a new user would
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "git+https://github.com/${{ github.repository }}@${{ github.sha }}"
+          "$RUNNER_TEMP/venv/bin/subnet-preflight" --help > /dev/null
+  tests-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests
+      - run: python -m pip install -r requirements-dev.txt
+      - run: pip-audit . && pip-audit -r requirements-dev.txt
+      - run: bandit -c pyproject.toml -r preflight tools
+  live-chain:
+    # Read only: public RPC, no wallet, no keys, no transactions.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Probe mainnet and testnet endpoints
+        run: |
+          python -m preflight probe --endpoint finney
+          python -m preflight probe --endpoint test
+      - name: Decode live neurons on mainnet and testnet
+        run: |
+          python -m preflight scenario --from-chain --endpoint finney --netuid 1 --out "$RUNNER_TEMP/finney-1.json"
+          python -m preflight scenario --from-chain --endpoint test --netuid 1 --out "$RUNNER_TEMP/test-1.json"
+          python -m preflight simulate "$RUNNER_TEMP/finney-1.json" > /dev/null
+          python -m preflight simulate "$RUNNER_TEMP/test-1.json" > /dev/null
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dashboard loads, links and badges resolve, scan is fresh, README links work
+        run: python tools/check-site.py README.md PITCH.md DEMO.md

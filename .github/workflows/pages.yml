@@ -44,3 +44,17 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+  verify:
+    # Smoke test what was just deployed: index, every link and asset,
+    # badges, and scan freshness. A failure emails the repo owner.
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check the live dashboard
+        run: |
+          sleep 45
+          python tools/check-site.py --max-age-days 1
