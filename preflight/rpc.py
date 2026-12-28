@@ -9,6 +9,7 @@ so a CI log says what broke instead of printing a stack trace.
 import json
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 ENDPOINTS = {
@@ -23,15 +24,41 @@ class RpcError(RuntimeError):
     pass
 
 
+def resolve_endpoint(name):
+    """Map an endpoint name to its URL, or accept an http(s) URL.
+
+    Anything else (a typo such as "finey", a file: path, a ws: URL that
+    urllib cannot post to) is a named RpcError, never a traceback and
+    never a read of a local file.
+    """
+    url = ENDPOINTS.get(name, name)
+    if not isinstance(url, str):
+        raise RpcError(f"endpoint must be a name or URL, got {name!r}")
+    _require_http(url, name)
+    return url
+
+
+def _require_http(url, name=None):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        known = ", ".join(ENDPOINTS)
+        raise RpcError(
+            f"unknown endpoint {name if name is not None else url!r}: "
+            f"use one of {known}, or an http(s) URL"
+        )
+
+
 class UrllibTransport:
     def post(self, url, payload, timeout):
-        request = urllib.request.Request(
+        _require_http(url)
+        request = urllib.request.Request(  # noqa: S310
             url,
             data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(request, timeout=timeout) as response:
+            # Scheme is checked above: only http(s) reaches urlopen.
+            with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310  # nosec B310
                 return response.read()
         except (urllib.error.URLError, TimeoutError, OSError) as exc:
             raise RpcError(f"cannot reach {url}: {exc}") from exc

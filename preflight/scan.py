@@ -28,8 +28,8 @@ def parse_netuids(text):
     if not isinstance(text, str) or not text.strip():
         raise ScanError("netuids must be a range like 1-128 or a list like 1,3,8")
     found = set()
-    for part in text.split(","):
-        part = part.strip()
+    for raw_part in text.split(","):
+        part = raw_part.strip()
         if not part:
             raise ScanError(f"empty item in netuids {text!r}")
         if "-" in part:
