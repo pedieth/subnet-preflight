@@ -33,7 +33,7 @@ jobs:
           cp logo.png social-preview.png site/
           cp "$RUNNER_TEMP/scan/scan.json" site/scan.json
           python -m preflight pages "${files[@]}" --html site/index.html --skipped "$RUNNER_TEMP/scan/scan.json"
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
   deploy:
