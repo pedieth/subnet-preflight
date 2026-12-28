@@ -4,3 +4,5 @@ __pycache__/
 snapshot-now.json
 internal/
 
+build/
+*.egg-info/
