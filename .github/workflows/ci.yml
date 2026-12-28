@@ -5,12 +5,23 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # README promises Python 3.10 or newer; test the oldest and newest.
+        python-version: ["3.10", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - run: python -m unittest discover -s tests
+      - name: Install the package and run its console script
+        run: |
+          python -m pip install .
+          cd "$RUNNER_TEMP"
+          subnet-preflight --help > /dev/null
+          subnet-preflight simulate "$GITHUB_WORKSPACE/examples/scenario-healthy.json" > /dev/null
       - run: python tools/check-text.py README.md PITCH.md DEMO.md
       - run: python -m preflight simulate examples/scenario-healthy.json
   action:
