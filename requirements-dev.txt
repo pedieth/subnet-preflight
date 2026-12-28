@@ -1,0 +1,7 @@
+# CI tooling only. Subnet Preflight itself has zero runtime dependencies.
+# Pinned so CI results are reproducible; Dependabot proposes weekly bumps.
+ruff==0.17.8
+mypy==2.5.0
+bandit==1.9.4
+pip-audit==2.10.1
+coverage==7.16.2

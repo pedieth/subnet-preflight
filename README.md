@@ -107,12 +107,14 @@ Dashboards for subnet health already exist, including several entries in this ha
 
 ## Tests
 
-187 tests, standard library only, including seeded invariant fuzzing over 300 random weight matrices, 200 kappa sweeps, and 120 bond scenarios: incentives stay non-negative and sum to one or zero, clipped weights never exceed consensus, consensus never rises as kappa rises, bond columns never exceed one, and dividend shares stay within one per epoch. Malformed chain payloads, scenarios, and configs fail with named errors, never tracebacks.
+192 tests, standard library only, including seeded invariant fuzzing over 300 random weight matrices, 200 kappa sweeps, and 120 bond scenarios: incentives stay non-negative and sum to one or zero, clipped weights never exceed consensus, consensus never rises as kappa rises, bond columns never exceed one, and dividend shares stay within one per epoch. Malformed chain payloads, scenarios, and configs fail with named errors, never tracebacks.
 
 ```bash
 python3 -m unittest discover -s tests
 python3 tools/check-text.py README.md PITCH.md DEMO.md
 ```
+
+Every pull request must pass these checks before it can merge: the tests on Python 3.10, 3.12 and 3.13, an install and console script smoke test, ruff, mypy, actionlint, a coverage floor, bandit, and pip-audit. Every bug fix lands with a regression test. A weekly workflow installs the package fresh, decodes live neurons on mainnet and testnet (testnet gets runtime upgrades first), audits for new vulnerabilities, and checks every dashboard link, badge, and README link. The daily dashboard deploy is smoke tested right after it goes live.
 
 ## Layout
 

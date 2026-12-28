@@ -16,3 +16,29 @@ subnet-preflight = "preflight.cli:main"
 
 [tool.setuptools]
 packages = ["preflight"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+
+[tool.ruff.lint]
+# Correctness, bug-prone patterns, security, and pylint errors/warnings.
+# Style-only rules (line length, import order) stay off on purpose.
+select = ["E4", "E7", "E9", "F", "B", "S", "PLE", "PLW"]
+# B905: lengths are validated before every zip. S311: random is only used
+# for seeded test fuzzing. S603/S404: tests run the CLI as a subprocess.
+ignore = ["B905", "S311", "S603", "S404", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert, write temp files, and parse badges the code itself made.
+"tests/*" = ["S101", "S108", "S314"]
+# The site checker only fetches http(s) URLs; fetch() checks the scheme.
+"tools/check-site.py" = ["S310"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+
+[tool.bandit]
+exclude_dirs = ["tests"]
+skips = ["B105"]

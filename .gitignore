@@ -6,3 +6,4 @@ internal/
 
 build/
 *.egg-info/
+.coverage
